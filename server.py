@@ -66,6 +66,17 @@ async def handle_facets(request: web.Request) -> web.Response:
                 "SELECT delivery AS value, COUNT(*) AS count FROM voices GROUP BY delivery ORDER BY count DESC"
             ).fetchall()
         ]
+        accents = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT accent AS value, COUNT(*) AS count FROM voice_accents GROUP BY accent ORDER BY count DESC"
+            ).fetchall()
+        ]
+        unlabelled_accents = conn.execute(
+            "SELECT COUNT(*) FROM voices WHERE id NOT IN (SELECT DISTINCT voice_id FROM voice_accents)"
+        ).fetchone()[0]
+        if unlabelled_accents:
+            accents.append({"value": "unlabelled", "count": unlabelled_accents})
         sources = [
             dict(r)
             for r in conn.execute(
@@ -96,6 +107,7 @@ async def handle_facets(request: web.Request) -> web.Response:
                 "genders": genders,
                 "ages": ages,
                 "deliveries": deliveries,
+                "accents": accents,
                 "sources": sources,
                 "licenses": licenses,
                 "styles": styles,
@@ -122,6 +134,7 @@ def parse_search_params(qparams) -> dict:
         "gender": qparams.get("gender", ""),
         "age": qparams.get("age", ""),
         "delivery": qparams.get("delivery", ""),
+        "accent": qparams.get("accent", ""),
         "styles": styles,
         "match_any_style": qparams.get("style_mode", "all") == "any",
         "min_pitch": opt_int("min_pitch"),
@@ -186,6 +199,7 @@ async def handle_export_csv(request: web.Request) -> web.Response:
         "age",
         "delivery",
         "pitch_hz",
+        "accents_text",
         "styles_text",
         "duration_s",
         "book",
@@ -291,6 +305,7 @@ async def handle_voice_info(request: web.Request) -> web.Response:
             return web.json_response({"error": "Not found"}, status=404)
         it = dict(row)
         it["styles"] = json.loads(it.pop("styles_json", "[]"))
+        it["accents"] = json.loads(it.pop("accents_json", "[]"))
         it["wav_info"] = json.loads(it["wav_info"]) if it.get("wav_info") else None
         it["cache"] = get_cache_stats(conn)
         return web.json_response(it)

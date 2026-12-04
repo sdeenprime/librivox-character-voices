@@ -416,6 +416,10 @@
         <select id="deliverySelect"><option value="">All deliveries</option></select>
       </div>
       <div class="filter-group">
+        <label for="accentSelect">Accent</label>
+        <select id="accentSelect"><option value="">All accents</option></select>
+      </div>
+      <div class="filter-group">
         <label for="sourceSelect">Source</label>
         <select id="sourceSelect"><option value="">All sources</option></select>
       </div>
@@ -512,6 +516,7 @@
       gender: document.getElementById("genderSelect"),
       age: document.getElementById("ageSelect"),
       delivery: document.getElementById("deliverySelect"),
+      accent: document.getElementById("accentSelect"),
       source: document.getElementById("sourceSelect"),
       license: document.getElementById("licenseSelect"),
       book: document.getElementById("bookInput"),
@@ -557,6 +562,7 @@
       if (els.gender.value) p.set("gender", els.gender.value);
       if (els.age.value) p.set("age", els.age.value);
       if (els.delivery.value) p.set("delivery", els.delivery.value);
+      if (els.accent.value) p.set("accent", els.accent.value);
       if (els.source.value) p.set("source", els.source.value);
       if (els.license.value) p.set("license", els.license.value);
       if (els.book.value.trim()) p.set("book", els.book.value.trim());
@@ -612,6 +618,7 @@
       populateSelect(els.gender, data.genders, "All genders");
       populateSelect(els.age, data.ages, "All ages");
       populateSelect(els.delivery, data.deliveries, "All deliveries");
+      populateSelect(els.accent, data.accents, "All accents");
       populateSelect(els.source, data.sources, "All sources");
       populateSelect(els.license, data.licenses, "All licenses");
       state.allStyles = data.styles;
@@ -687,6 +694,7 @@
             <span class="pill">${it.pitch_hz} Hz</span>
             <span class="pill">${it.duration_s}s</span>
             <span class="pill">${escapeHtml(it.license)}</span>
+            ${(it.accents || []).filter((a) => a !== "Foreign (Any)").slice(0, 2).map((a) => `<span class="pill" style="border-color:rgba(110,168,254,.45);color:#9ec5fe">${escapeHtml(a)}</span>`).join("")}
           </div>
           <div class="desc">${escapeHtml(it.description)}</div>
           <div class="transcript">${escapeHtml(it.transcript)}</div>
@@ -753,7 +761,7 @@
       }, 220);
     }
 
-    [els.gender, els.age, els.delivery, els.source, els.license, els.downloadedOnly, els.sort].forEach((el) => {
+    [els.gender, els.age, els.delivery, els.accent, els.source, els.license, els.downloadedOnly, els.sort].forEach((el) => {
       el.addEventListener("change", () => {
         state.offset = 0;
         runSearch();
@@ -791,6 +799,7 @@
       els.gender.value = "";
       els.age.value = "";
       els.delivery.value = "";
+      els.accent.value = "";
       els.source.value = "";
       els.license.value = "";
       els.book.value = "";

@@ -5,6 +5,7 @@ from metadata.jsonl and any locally downloaded WAV files."""
 import csv
 import json
 import os
+import re
 import sqlite3
 import struct
 import wave
@@ -15,6 +16,37 @@ METADATA_PATH = BASE_DIR / "metadata.jsonl"
 DB_PATH = BASE_DIR / "catalogue.db"
 CSV_PATH = BASE_DIR / "catalogue.csv"
 HF_BASE = "https://huggingface.co/datasets/RPGForgeAI/librivox-character-voices/resolve/main"
+
+ACCENT_RULES = [
+    ("British", lambda s, d: "british" in s or "english" in s or bool(re.search(r"\b(british|english)\b", d))),
+    ("English", lambda s, d: "english" in s or bool(re.search(r"\benglish\b", d))),
+    ("American", lambda s, d: "american" in s or bool(re.search(r"\b(american|midwestern|new york|new england|boston|texas|southern drawl|southern twang)\b", d))),
+    ("Scottish", lambda s, d: "scottish" in s or bool(re.search(r"\b(scottish|scots|highland)\b", d))),
+    ("Cockney", lambda s, d: "cockney" in s or bool(re.search(r"\bcockney\b", d))),
+    ("Irish", lambda s, d: "irish" in s or "northern irish" in s or bool(re.search(r"\birish\b", d))),
+    ("Northern Irish", lambda s, d: "northern irish" in s or bool(re.search(r"\bnorthern irish\b", d))),
+    ("Welsh", lambda s, d: "welsh" in s or bool(re.search(r"\bwelsh\b", d))),
+    ("Southern (US)", lambda s, d: "southern" in s or bool(re.search(r"\bsouthern\b", d))),
+    ("Canadian", lambda s, d: "canadian" in s or bool(re.search(r"\bcanadian\b", d))),
+    ("Australian", lambda s, d: "australian" in s or bool(re.search(r"\baustralian\b", d))),
+    ("New Zealand", lambda s, d: "new zealand" in s or bool(re.search(r"\bnew zealand\b", d))),
+    ("South African", lambda s, d: "south african" in s or bool(re.search(r"\bsouth african\b", d))),
+    ("Indian / South Asian", lambda s, d: "indian" in s or bool(re.search(r"\b(indian|south asian)\b", d))),
+    ("French", lambda s, d: bool(re.search(r"\bfrench\b", d))),
+    ("German / Germanic", lambda s, d: bool(re.search(r"\bgerman(ic)?\b", d))),
+    ("Slavic / Eastern European / Russian", lambda s, d: bool(re.search(r"\b(slavic|russian|eastern european)\b", d))),
+    ("Scandinavian / Nordic", lambda s, d: bool(re.search(r"\b(scandinavian|nordic)\b", d))),
+    ("Continental / European", lambda s, d: bool(re.search(r"\b(continental|european)\b", d))),
+    ("Mid-Atlantic", lambda s, d: bool(re.search(r"\bmid-atlantic\b", d))),
+    ("Foreign (Any)", lambda s, d: "foreign" in s or bool(re.search(r"\bforeign\b", d))),
+]
+
+
+def extract_accents(styles: list[str], description: str) -> list[str]:
+    s_set = {x.lower() for x in (styles or [])}
+    d_low = (description or "").lower()
+    accents = [name for name, fn in ACCENT_RULES if fn(s_set, d_low)]
+    return accents
 
 
 def inspect_wav(path: Path) -> dict:
@@ -99,6 +131,8 @@ def build():
             pitch_hz INTEGER NOT NULL,
             styles_json TEXT NOT NULL,
             styles_text TEXT NOT NULL,
+            accents_json TEXT NOT NULL,
+            accents_text TEXT NOT NULL,
             description TEXT NOT NULL,
             transcript TEXT NOT NULL,
             duration_s REAL NOT NULL,
@@ -123,6 +157,13 @@ def build():
             FOREIGN KEY (voice_id) REFERENCES voices(id) ON DELETE CASCADE
         );
 
+        CREATE TABLE voice_accents (
+            voice_id TEXT NOT NULL,
+            accent TEXT NOT NULL,
+            PRIMARY KEY (voice_id, accent),
+            FOREIGN KEY (voice_id) REFERENCES voices(id) ON DELETE CASCADE
+        );
+
         CREATE INDEX idx_voices_gender ON voices(gender);
         CREATE INDEX idx_voices_age ON voices(age);
         CREATE INDEX idx_voices_delivery ON voices(delivery);
@@ -133,6 +174,7 @@ def build():
         CREATE INDEX idx_voices_book ON voices(book);
         CREATE INDEX idx_voices_downloaded ON voices(downloaded);
         CREATE INDEX idx_voice_styles_style ON voice_styles(style);
+        CREATE INDEX idx_voice_accents_accent ON voice_accents(accent);
 
         CREATE VIRTUAL TABLE voices_fts USING fts5(
             id UNINDEXED,
@@ -143,6 +185,7 @@ def build():
             reader,
             speaker,
             styles_text,
+            accents_text,
             content='voices',
             content_rowid='rowid'
         );
@@ -157,6 +200,7 @@ def build():
         "age",
         "delivery",
         "pitch_hz",
+        "accents",
         "styles",
         "description",
         "transcript",
@@ -185,6 +229,9 @@ def build():
             styles = r.get("style") or []
             styles_json = json.dumps(styles, ensure_ascii=False)
             styles_text = ", ".join(styles)
+            accents = extract_accents(styles, r["description"])
+            accents_json = json.dumps(accents, ensure_ascii=False)
+            accents_text = ", ".join(accents)
             hf_url = f"{HF_BASE}/{file_name}"
 
             local_path = BASE_DIR / file_name
@@ -209,10 +256,11 @@ def build():
                 """
                 INSERT INTO voices (
                     id, file_name, character, gender, age, delivery, pitch_hz,
-                    styles_json, styles_text, description, transcript, duration_s,
+                    styles_json, styles_text, accents_json, accents_text,
+                    description, transcript, duration_s,
                     book, reader, source, license, speaker, hf_url,
                     downloaded, file_size, sample_rate, channels, bits_per_sample, wav_info
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     vid,
@@ -224,6 +272,8 @@ def build():
                     int(r["pitch_hz"]),
                     styles_json,
                     styles_text,
+                    accents_json,
+                    accents_text,
                     r["description"],
                     r["transcript"],
                     float(r["duration_s"]),
@@ -248,6 +298,12 @@ def build():
                     (vid, s.lower()),
                 )
 
+            for a in accents:
+                cur.execute(
+                    "INSERT INTO voice_accents (voice_id, accent) VALUES (?, ?)",
+                    (vid, a),
+                )
+
             writer.writerow(
                 {
                     "id": vid,
@@ -257,6 +313,7 @@ def build():
                     "age": r.get("age") or "",
                     "delivery": r["delivery"],
                     "pitch_hz": r["pitch_hz"],
+                    "accents": accents_text,
                     "styles": styles_text,
                     "description": r["description"],
                     "transcript": r["transcript"],

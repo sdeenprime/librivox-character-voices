@@ -279,6 +279,10 @@
         <select id="deliverySelect"><option value="">All deliveries</option></select>
       </div>
       <div class="filter-group">
+        <label for="accentSelect">Accent</label>
+        <select id="accentSelect"><option value="">All accents</option></select>
+      </div>
+      <div class="filter-group">
         <label for="sourceSelect">Source</label>
         <select id="sourceSelect"><option value="">All sources</option></select>
       </div>
@@ -372,6 +376,7 @@
       gender: document.getElementById("genderSelect"),
       age: document.getElementById("ageSelect"),
       delivery: document.getElementById("deliverySelect"),
+      accent: document.getElementById("accentSelect"),
       source: document.getElementById("sourceSelect"),
       license: document.getElementById("licenseSelect"),
       book: document.getElementById("bookInput"),
@@ -395,6 +400,35 @@
       audioEl: document.getElementById("audioEl"),
       playerDownload: document.getElementById("playerDownload"),
     };
+
+    const ACCENT_RULES = [
+      ["British", (s, d) => s.has("british") || s.has("english") || /\b(british|english)\b/.test(d)],
+      ["English", (s, d) => s.has("english") || /\benglish\b/.test(d)],
+      ["American", (s, d) => s.has("american") || /\b(american|midwestern|new york|new england|boston|texas|southern drawl|southern twang)\b/.test(d)],
+      ["Scottish", (s, d) => s.has("scottish") || /\b(scottish|scots|highland)\b/.test(d)],
+      ["Cockney", (s, d) => s.has("cockney") || /\bcockney\b/.test(d)],
+      ["Irish", (s, d) => s.has("irish") || s.has("northern irish") || /\birish\b/.test(d)],
+      ["Northern Irish", (s, d) => s.has("northern irish") || /\bnorthern irish\b/.test(d)],
+      ["Welsh", (s, d) => s.has("welsh") || /\bwelsh\b/.test(d)],
+      ["Southern (US)", (s, d) => s.has("southern") || /\bsouthern\b/.test(d)],
+      ["Canadian", (s, d) => s.has("canadian") || /\bcanadian\b/.test(d)],
+      ["Australian", (s, d) => s.has("australian") || /\baustralian\b/.test(d)],
+      ["New Zealand", (s, d) => s.has("new zealand") || /\bnew zealand\b/.test(d)],
+      ["South African", (s, d) => s.has("south african") || /\bsouth african\b/.test(d)],
+      ["Indian / South Asian", (s, d) => s.has("indian") || /\b(indian|south asian)\b/.test(d)],
+      ["French", (s, d) => /\bfrench\b/.test(d)],
+      ["German / Germanic", (s, d) => /\bgerman(ic)?\b/.test(d)],
+      ["Slavic / Eastern European / Russian", (s, d) => /\b(slavic|russian|eastern european)\b/.test(d)],
+      ["Scandinavian / Nordic", (s, d) => /\b(scandinavian|nordic)\b/.test(d)],
+      ["Continental / European", (s, d) => /\b(continental|european)\b/.test(d)],
+      ["Mid-Atlantic", (s, d) => /\bmid-atlantic\b/.test(d)],
+      ["Foreign (Any)", (s, d) => s.has("foreign") || /\bforeign\b/.test(d)],
+    ];
+
+    function extractAccents(stylesSet, desc) {
+      const d = (desc || "").toLowerCase();
+      return ACCENT_RULES.filter(([, fn]) => fn(stylesSet, d)).map(([name]) => name);
+    }
 
     function escapeHtml(str) {
       return String(str ?? "")
@@ -449,6 +483,7 @@
       const gender = els.gender.value;
       const age = els.age.value;
       const delivery = els.delivery.value;
+      const accent = els.accent.value;
       const source = els.source.value;
       const license = els.license.value;
       const book = els.book.value.trim().toLowerCase();
@@ -465,6 +500,13 @@
           if (rAge !== age) return false;
         }
         if (delivery && r.delivery !== delivery) return false;
+        if (accent) {
+          if (accent === "unlabelled") {
+            if (r.accents.length > 0) return false;
+          } else if (!r._accentsSet.has(accent)) {
+            return false;
+          }
+        }
         if (source && r.source !== source) return false;
         if (license && r.license !== license) return false;
         if (book && !(r.book || "").toLowerCase().includes(book)) return false;
@@ -541,6 +583,7 @@
               <span class="pill">${it.pitch_hz} Hz</span>
               <span class="pill">${it.duration_s}s</span>
               <span class="pill">${escapeHtml(it.license)}</span>
+              ${(it.accents || []).filter((a) => a !== "Foreign (Any)").slice(0, 2).map((a) => `<span class="pill" style="border-color:rgba(110,168,254,.45);color:#9ec5fe">${escapeHtml(a)}</span>`).join("")}
             </div>
             <div class="desc">${escapeHtml(it.description)}</div>
             <div class="transcript">${escapeHtml(it.transcript)}</div>
@@ -587,7 +630,7 @@
     }
 
     function exportCsv() {
-      const cols = ["id", "file_name", "character", "gender", "age", "delivery", "pitch_hz", "style", "duration_s", "book", "reader", "source", "license", "speaker", "description", "transcript"];
+      const cols = ["id", "file_name", "character", "gender", "age", "delivery", "pitch_hz", "accents", "style", "duration_s", "book", "reader", "source", "license", "speaker", "description", "transcript"];
       const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
       const lines = [cols.join(",")];
       for (const r of state.filtered) {
@@ -609,7 +652,9 @@
         const r = JSON.parse(line);
         const styles = (r.style || []).map((s) => s.toLowerCase());
         r._stylesSet = new Set(styles);
-        r._search = [r.id, r.character, r.description, r.transcript, r.book, r.reader, r.speaker, styles.join(" ")].filter(Boolean).join(" ").toLowerCase();
+        r.accents = extractAccents(r._stylesSet, r.description);
+        r._accentsSet = new Set(r.accents);
+        r._search = [r.id, r.character, r.description, r.transcript, r.book, r.reader, r.speaker, styles.join(" "), r.accents.join(" ")].filter(Boolean).join(" ").toLowerCase();
         rows.push(r);
       }
       state.allRows = rows;
@@ -618,6 +663,17 @@
       populateSelect(els.gender, countBy(rows, (r) => r.gender), "All genders");
       populateSelect(els.age, countBy(rows, (r) => r.age || "unknown"), "All ages");
       populateSelect(els.delivery, countBy(rows, (r) => r.delivery), "All deliveries");
+      const accentCounts = new Map();
+      let unlabelledAccents = 0;
+      for (const r of rows) {
+        if (!r.accents.length) unlabelledAccents++;
+        for (const a of r.accents) accentCounts.set(a, (accentCounts.get(a) || 0) + 1);
+      }
+      const accentFacet = Array.from(accentCounts.entries())
+        .map(([value, count]) => ({ value, count }))
+        .sort((a, b) => b.count - a.count);
+      if (unlabelledAccents) accentFacet.push({ value: "unlabelled", count: unlabelledAccents });
+      populateSelect(els.accent, accentFacet, "All accents");
       populateSelect(els.source, countBy(rows, (r) => r.source), "All sources");
       populateSelect(els.license, countBy(rows, (r) => r.license), "All licenses");
 
@@ -637,7 +693,7 @@
       clearTimeout(debounceTimer);
       debounceTimer = setTimeout(() => { state.offset = 0; applyFilters(); }, 180);
     }
-    [els.gender, els.age, els.delivery, els.source, els.license, els.sort].forEach((el) => {
+    [els.gender, els.age, els.delivery, els.accent, els.source, els.license, els.sort].forEach((el) => {
       el.addEventListener("change", () => { state.offset = 0; applyFilters(); });
     });
     [els.q, els.book, els.minPitch, els.maxPitch, els.minDur, els.maxDur].forEach((el) => {
@@ -651,7 +707,7 @@
       if (state.selectedStyles.size > 0) { state.offset = 0; applyFilters(); }
     };
     document.getElementById("resetBtn").onclick = () => {
-      els.q.value = ""; els.gender.value = ""; els.age.value = ""; els.delivery.value = "";
+      els.q.value = ""; els.gender.value = ""; els.age.value = ""; els.delivery.value = ""; els.accent.value = "";
       els.source.value = ""; els.license.value = ""; els.book.value = "";
       els.minPitch.value = ""; els.maxPitch.value = ""; els.minDur.value = ""; els.maxDur.value = "";
       els.styleFilter.value = ""; state.selectedStyles.clear(); state.offset = 0;

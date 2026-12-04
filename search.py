@@ -30,6 +30,7 @@ def query_voices(
     gender: str = "",
     age: str = "",
     delivery: str = "",
+    accent: str = "",
     styles: list[str] | None = None,
     match_any_style: bool = False,
     min_pitch: int | None = None,
@@ -69,6 +70,15 @@ def query_voices(
     if delivery:
         where.append("LOWER(voices.delivery) = LOWER(?)")
         params.append(delivery)
+
+    if accent:
+        if accent.lower() in ("none", "null", "unlabelled", "unspecified"):
+            where.append("voices.id NOT IN (SELECT DISTINCT voice_id FROM voice_accents)")
+        else:
+            where.append(
+                "voices.id IN (SELECT voice_id FROM voice_accents WHERE LOWER(accent) LIKE LOWER(?))"
+            )
+            params.append(f"%{accent}%")
 
     if source:
         where.append("LOWER(voices.source) = LOWER(?)")
@@ -161,6 +171,7 @@ def query_voices(
     items = [dict(r) for r in conn.execute(sql, data_params).fetchall()]
     for it in items:
         it["styles"] = json.loads(it.pop("styles_json", "[]"))
+        it["accents"] = json.loads(it.pop("accents_json", "[]"))
         it["wav_info"] = json.loads(it["wav_info"]) if it.get("wav_info") else None
     return total, items
 
@@ -210,6 +221,10 @@ def print_stats(conn: sqlite3.Connection):
             f"SELECT COALESCE({col}, 'unknown') AS k, COUNT(*) AS c FROM voices GROUP BY k ORDER BY c DESC"
         ).fetchall()
         print(f"  {col}: " + ", ".join(f"{k}={c}" for k, c in rows))
+    accents = conn.execute(
+        "SELECT accent, COUNT(*) AS c FROM voice_accents GROUP BY accent ORDER BY c DESC"
+    ).fetchall()
+    print("  accents: " + ", ".join(f"{a}({c})" for a, c in accents))
     top_styles = conn.execute(
         "SELECT style, COUNT(*) AS c FROM voice_styles GROUP BY style ORDER BY c DESC LIMIT 20"
     ).fetchall()
@@ -222,6 +237,7 @@ def main():
     p.add_argument("--gender", default="", help="male | female")
     p.add_argument("--age", default="", help="child | young | adult | old | unknown")
     p.add_argument("--delivery", default="", help="acted | read")
+    p.add_argument("--accent", default="", help="British, American, Scottish, Cockney, Irish, Indian, French, etc.")
     p.add_argument("--style", action="append", default=[], help="Style tag (repeatable)")
     p.add_argument("--any-style", action="store_true", help="Match any listed style instead of all")
     p.add_argument("--min-pitch", type=int, default=None)
@@ -266,6 +282,7 @@ def main():
         gender=args.gender,
         age=args.age,
         delivery=args.delivery,
+        accent=args.accent,
         styles=styles,
         match_any_style=args.any_style,
         min_pitch=args.min_pitch,
@@ -291,7 +308,7 @@ def main():
     if args.json:
         print(json.dumps({"total": total, "items": items}, indent=2, ensure_ascii=False))
     elif args.csv:
-        cols = ["id", "file_name", "character", "gender", "age", "delivery", "pitch_hz", "styles_text", "duration_s", "book", "reader", "source", "license", "downloaded", "description", "transcript", "hf_url"]
+        cols = ["id", "file_name", "character", "gender", "age", "delivery", "pitch_hz", "accents_text", "styles_text", "duration_s", "book", "reader", "source", "license", "downloaded", "description", "transcript", "hf_url"]
         w = csv.DictWriter(sys.stdout, fieldnames=cols, extrasaction="ignore")
         w.writeheader()
         for it in items:
@@ -305,6 +322,8 @@ def main():
             dl_tag = "[LOCAL]" if it["downloaded"] else "[REMOTE]"
             print(f"{dl_tag} {it['id']} | {char} — {it['gender']}, {age}, {it['delivery']}, {it['pitch_hz']} Hz, {it['duration_s']}s")
             print(f"    File: {it['file_name']} | Book/Source: {book} | License: {it['license']}")
+            if it["accents"]:
+                print(f"    Accents: {', '.join(it['accents'])}")
             if it["styles"]:
                 print(f"    Styles: {', '.join(it['styles'])}")
             print(f"    Desc: {it['description']}")
