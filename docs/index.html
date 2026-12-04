@@ -157,6 +157,41 @@
     }
     .search-box { flex: 1 1 280px; display: flex; gap: 8px; }
     .toolbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .accent-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 14px;
+      padding: 8px 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    .accent-bar-label {
+      font-size: 0.75rem;
+      font-weight: 650;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+    .accent-btn {
+      font-size: 0.76rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .accent-btn:hover { border-color: var(--accent); color: var(--text); }
+    .accent-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #0b1220;
+      font-weight: 650;
+    }
     .count-label { font-size: 0.84rem; color: var(--muted); }
     .grid {
       display: grid;
@@ -339,6 +374,8 @@
         </div>
       </div>
 
+      <div class="accent-bar" id="accentBar"></div>
+
       <div class="grid" id="resultsGrid"></div>
 
       <div class="pagination">
@@ -388,6 +425,7 @@
       styleFilter: document.getElementById("styleFilterInput"),
       styleList: document.getElementById("styleList"),
       styleModeToggle: document.getElementById("styleModeToggle"),
+      accentBar: document.getElementById("accentBar"),
       grid: document.getElementById("resultsGrid"),
       resultCount: document.getElementById("resultCount"),
       pageLabel: document.getElementById("pageLabel"),
@@ -673,7 +711,9 @@
         .map(([value, count]) => ({ value, count }))
         .sort((a, b) => b.count - a.count);
       if (unlabelledAccents) accentFacet.push({ value: "unlabelled", count: unlabelledAccents });
+      state.allAccents = accentFacet;
       populateSelect(els.accent, accentFacet, "All accents");
+      renderAccentButtons();
       populateSelect(els.source, countBy(rows, (r) => r.source), "All sources");
       populateSelect(els.license, countBy(rows, (r) => r.license), "All licenses");
 
@@ -688,13 +728,43 @@
       applyFilters();
     }
 
+    function renderAccentButtons() {
+      const topList = (state.allAccents || []).filter((a) => a.value !== "unlabelled").slice(0, 12);
+      const current = els.accent.value;
+      els.accentBar.innerHTML = `<span class="accent-bar-label">Accent:</span>`;
+      const mkBtn = (label, value) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "accent-btn" + (current === value ? " active" : "");
+        b.textContent = label;
+        b.onclick = () => {
+          els.accent.value = current === value && value !== "" ? "" : value;
+          state.offset = 0;
+          renderAccentButtons();
+          applyFilters();
+        };
+        els.accentBar.appendChild(b);
+      };
+      mkBtn("All", "");
+      for (const a of topList) {
+        mkBtn(`${a.value} (${a.count})`, a.value);
+      }
+      if (current && !topList.some((a) => a.value === current)) {
+        mkBtn(current, current);
+      }
+    }
+
     let debounceTimer = null;
     function scheduleFilter() {
       clearTimeout(debounceTimer);
       debounceTimer = setTimeout(() => { state.offset = 0; applyFilters(); }, 180);
     }
     [els.gender, els.age, els.delivery, els.accent, els.source, els.license, els.sort].forEach((el) => {
-      el.addEventListener("change", () => { state.offset = 0; applyFilters(); });
+      el.addEventListener("change", () => {
+        state.offset = 0;
+        if (el === els.accent) renderAccentButtons();
+        applyFilters();
+      });
     });
     [els.q, els.book, els.minPitch, els.maxPitch, els.minDur, els.maxDur].forEach((el) => {
       el.addEventListener("input", scheduleFilter);
@@ -711,7 +781,7 @@
       els.source.value = ""; els.license.value = ""; els.book.value = "";
       els.minPitch.value = ""; els.maxPitch.value = ""; els.minDur.value = ""; els.maxDur.value = "";
       els.styleFilter.value = ""; state.selectedStyles.clear(); state.offset = 0;
-      renderStyleChips(); applyFilters();
+      renderAccentButtons(); renderStyleChips(); applyFilters();
     };
     els.prevBtn.onclick = () => { state.offset = Math.max(0, state.offset - state.limit); renderPage(true); };
     els.nextBtn.onclick = () => { if (state.offset + state.limit < state.filtered.length) { state.offset += state.limit; renderPage(true); } };
