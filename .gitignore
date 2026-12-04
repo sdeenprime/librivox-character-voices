@@ -1,0 +1,14 @@
+# Cached WAV clips fetched on demand
+data/*.wav
+data/*.part
+
+# SQLite WAL / temp files
+*.db-wal
+*.db-shm
+
+# Python caches
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env

@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LibriVox Character Voices — Catalogue</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #171a21;
+      --card: #1d212b;
+      --border: #2a303d;
+      --text: #e8ecf3;
+      --muted: #98a2b3;
+      --accent: #6ea8fe;
+      --accent-soft: rgba(110, 168, 254, 0.14);
+      --green: #3dd68c;
+      --green-soft: rgba(61, 214, 140, 0.14);
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 84px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(15, 17, 21, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand h1 { margin: 0; font-size: 1.1rem; font-weight: 650; }
+    .brand p { margin: 2px 0 0; font-size: 0.8rem; color: var(--muted); }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .badge-pill {
+      font-size: 0.78rem;
+      color: var(--green);
+      background: var(--green-soft);
+      border: 1px solid rgba(61, 214, 140, 0.35);
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+    button, .btn {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+    button:hover, .btn:hover { border-color: var(--accent); background: #222733; }
+    button.primary {
+      background: var(--accent);
+      color: #0b1220;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    button.primary:hover { background: #8bb9fe; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .layout {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 18px 20px;
+      display: grid;
+      grid-template-columns: 290px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+    aside {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .filter-group label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    input[type="text"], input[type="number"], select {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 9px;
+      font-size: 0.85rem;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    .range-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .style-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+    .style-header label { margin-bottom: 0; }
+    .style-mode { font-size: 0.72rem; color: var(--accent); cursor: pointer; user-select: none; }
+    .style-list {
+      max-height: 190px;
+      overflow-y: auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 6px;
+      padding-right: 4px;
+    }
+    .chip {
+      font-size: 0.75rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+    .chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    main { min-width: 0; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+    }
+    .search-box { flex: 1 1 280px; display: flex; gap: 8px; }
+    .toolbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .count-label { font-size: 0.84rem; color: var(--muted); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .card.playing { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    .char-name { font-weight: 650; font-size: 0.96rem; }
+    .sub-meta { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+    .pills { display: flex; flex-wrap: wrap; gap: 5px; }
+    .pill {
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+    }
+    .desc { font-size: 0.84rem; color: #d0d7e3; }
+    .transcript {
+      font-size: 0.79rem;
+      color: var(--muted);
+      background: rgba(15, 17, 21, 0.55);
+      border-left: 2px solid var(--border);
+      padding: 6px 9px;
+      border-radius: 0 6px 6px 0;
+      max-height: 76px;
+      overflow-y: auto;
+    }
+    .card-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+    .tag {
+      font-size: 0.71rem;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      cursor: pointer;
+    }
+    .card-footer {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .card-actions { display: flex; gap: 6px; }
+    .wav-tech { font-size: 0.71rem; color: var(--muted); }
+    .pagination {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      margin-top: 18px;
+    }
+    .player-bar {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      z-index: 30;
+      background: rgba(23, 26, 33, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding: 10px 20px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .player-bar.visible { display: flex; }
+    .player-info { min-width: 180px; max-width: 420px; }
+    .player-title { font-size: 0.86rem; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .player-sub { font-size: 0.75rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    audio { flex: 1 1 320px; max-width: 680px; height: 36px; }
+    .empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+      background: var(--panel);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>LibriVox Character Voices</h1>
+      <p>3,713 voice clips · Static catalogue fetching WAV audio directly from Hugging Face</p>
+    </div>
+    <div class="header-actions">
+      <span class="badge-pill" id="datasetStatus">Loading metadata.jsonl...</span>
+      <button id="exportCsvBtn">Export Filtered CSV</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside>
+      <div class="filter-group">
+        <label for="genderSelect">Gender</label>
+        <select id="genderSelect"><option value="">All genders</option></select>
+      </div>
+      <div class="filter-group">
+        <label for="ageSelect">Age</label>
+        <select id="ageSelect"><option value="">All ages</option></select>
+      </div>
+      <div class="filter-group">
+        <label for="deliverySelect">Delivery</label>
+        <select id="deliverySelect"><option value="">All deliveries</option></select>
+      </div>
+      <div class="filter-group">
+        <label for="sourceSelect">Source</label>
+        <select id="sourceSelect"><option value="">All sources</option></select>
+      </div>
+      <div class="filter-group">
+        <label for="licenseSelect">License</label>
+        <select id="licenseSelect"><option value="">All licenses</option></select>
+      </div>
+      <div class="filter-group">
+        <label for="bookInput">Book Title</label>
+        <input type="text" id="bookInput" placeholder="e.g. Sherlock, Jane Eyre..." />
+      </div>
+      <div class="filter-group">
+        <label>Pitch (Hz)</label>
+        <div class="range-row">
+          <input type="number" id="minPitch" placeholder="Min (78)" />
+          <input type="number" id="maxPitch" placeholder="Max (400)" />
+        </div>
+      </div>
+      <div class="filter-group">
+        <label>Duration (s)</label>
+        <div class="range-row">
+          <input type="number" id="minDur" step="0.5" placeholder="Min (5)" />
+          <input type="number" id="maxDur" step="0.5" placeholder="Max (30)" />
+        </div>
+      </div>
+      <div class="filter-group">
+        <div class="style-header">
+          <label>Styles</label>
+          <span class="style-mode" id="styleModeToggle">Mode: ALL</span>
+        </div>
+        <input type="text" id="styleFilterInput" placeholder="Filter style tags..." />
+        <div class="style-list" id="styleList"></div>
+      </div>
+      <button id="resetBtn">Reset All Filters</button>
+    </aside>
+
+    <main>
+      <div class="toolbar">
+        <div class="search-box">
+          <input type="text" id="qInput" placeholder="Search character, voice description, transcript, reader..." />
+          <button class="primary" id="searchBtn">Search</button>
+        </div>
+        <div class="toolbar-right">
+          <span class="count-label" id="resultCount">Loading...</span>
+          <select id="sortSelect" style="width:auto">
+            <option value="book">Sort: Book A–Z</option>
+            <option value="character">Sort: Character A–Z</option>
+            <option value="pitch_asc">Sort: Pitch Low → High</option>
+            <option value="pitch_desc">Sort: Pitch High → Low</option>
+            <option value="duration_asc">Sort: Shortest first</option>
+            <option value="duration_desc">Sort: Longest first</option>
+            <option value="random">Sort: Random sample</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid" id="resultsGrid"></div>
+
+      <div class="pagination">
+        <button id="prevBtn">← Previous</button>
+        <span class="count-label" id="pageLabel">Page 1</span>
+        <button id="nextBtn">Next →</button>
+      </div>
+    </main>
+  </div>
+
+  <div class="player-bar" id="playerBar">
+    <div class="player-info">
+      <div class="player-title" id="playerTitle">Select a voice</div>
+      <div class="player-sub" id="playerSub"></div>
+    </div>
+    <audio id="audioEl" controls preload="none"></audio>
+    <a class="btn" id="playerDownload" target="_blank" rel="noopener">Download WAV</a>
+  </div>
+
+  <script>
+    const HF_BASE = "https://huggingface.co/datasets/RPGForgeAI/librivox-character-voices/resolve/main/";
+    const state = {
+      allRows: [],
+      filtered: [],
+      offset: 0,
+      limit: 24,
+      selectedStyles: new Set(),
+      styleMode: "all",
+      allStyles: [],
+      playingId: null,
+    };
+
+    const els = {
+      q: document.getElementById("qInput"),
+      gender: document.getElementById("genderSelect"),
+      age: document.getElementById("ageSelect"),
+      delivery: document.getElementById("deliverySelect"),
+      source: document.getElementById("sourceSelect"),
+      license: document.getElementById("licenseSelect"),
+      book: document.getElementById("bookInput"),
+      minPitch: document.getElementById("minPitch"),
+      maxPitch: document.getElementById("maxPitch"),
+      minDur: document.getElementById("minDur"),
+      maxDur: document.getElementById("maxDur"),
+      sort: document.getElementById("sortSelect"),
+      styleFilter: document.getElementById("styleFilterInput"),
+      styleList: document.getElementById("styleList"),
+      styleModeToggle: document.getElementById("styleModeToggle"),
+      grid: document.getElementById("resultsGrid"),
+      resultCount: document.getElementById("resultCount"),
+      pageLabel: document.getElementById("pageLabel"),
+      prevBtn: document.getElementById("prevBtn"),
+      nextBtn: document.getElementById("nextBtn"),
+      datasetStatus: document.getElementById("datasetStatus"),
+      playerBar: document.getElementById("playerBar"),
+      playerTitle: document.getElementById("playerTitle"),
+      playerSub: document.getElementById("playerSub"),
+      audioEl: document.getElementById("audioEl"),
+      playerDownload: document.getElementById("playerDownload"),
+    };
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function countBy(rows, fn) {
+      const m = new Map();
+      for (const r of rows) {
+        const k = fn(r);
+        m.set(k, (m.get(k) || 0) + 1);
+      }
+      return Array.from(m.entries())
+        .map(([value, count]) => ({ value, count }))
+        .sort((a, b) => b.count - a.count);
+    }
+
+    function populateSelect(selectEl, items, defaultLabel) {
+      selectEl.innerHTML = `<option value="">${defaultLabel}</option>`;
+      for (const it of items) {
+        const opt = document.createElement("option");
+        opt.value = it.value;
+        opt.textContent = `${it.value} (${it.count})`;
+        selectEl.appendChild(opt);
+      }
+    }
+
+    function renderStyleChips() {
+      const filter = els.styleFilter.value.trim().toLowerCase();
+      els.styleList.innerHTML = "";
+      for (const s of state.allStyles) {
+        if (filter && !s.value.includes(filter)) continue;
+        const chip = document.createElement("span");
+        chip.className = "chip" + (state.selectedStyles.has(s.value) ? " active" : "");
+        chip.textContent = `${s.value} (${s.count})`;
+        chip.onclick = () => {
+          if (state.selectedStyles.has(s.value)) state.selectedStyles.delete(s.value);
+          else state.selectedStyles.add(s.value);
+          state.offset = 0;
+          renderStyleChips();
+          applyFilters();
+        };
+        els.styleList.appendChild(chip);
+      }
+    }
+
+    function applyFilters(scrollTop = false) {
+      const q = els.q.value.trim().toLowerCase();
+      const gender = els.gender.value;
+      const age = els.age.value;
+      const delivery = els.delivery.value;
+      const source = els.source.value;
+      const license = els.license.value;
+      const book = els.book.value.trim().toLowerCase();
+      const minPitch = els.minPitch.value ? Number(els.minPitch.value) : null;
+      const maxPitch = els.maxPitch.value ? Number(els.maxPitch.value) : null;
+      const minDur = els.minDur.value ? Number(els.minDur.value) : null;
+      const maxDur = els.maxDur.value ? Number(els.maxDur.value) : null;
+      const selected = Array.from(state.selectedStyles);
+
+      let out = state.allRows.filter((r) => {
+        if (gender && r.gender !== gender) return false;
+        if (age) {
+          const rAge = r.age || "unknown";
+          if (rAge !== age) return false;
+        }
+        if (delivery && r.delivery !== delivery) return false;
+        if (source && r.source !== source) return false;
+        if (license && r.license !== license) return false;
+        if (book && !(r.book || "").toLowerCase().includes(book)) return false;
+        if (minPitch !== null && r.pitch_hz < minPitch) return false;
+        if (maxPitch !== null && r.pitch_hz > maxPitch) return false;
+        if (minDur !== null && r.duration_s < minDur) return false;
+        if (maxDur !== null && r.duration_s > maxDur) return false;
+        if (selected.length > 0) {
+          if (state.styleMode === "any") {
+            if (!selected.some((s) => r._stylesSet.has(s))) return false;
+          } else {
+            if (!selected.every((s) => r._stylesSet.has(s))) return false;
+          }
+        }
+        if (q && !r._search.includes(q)) return false;
+        return true;
+      });
+
+      const sort = els.sort.value;
+      if (sort === "pitch_asc") out.sort((a, b) => a.pitch_hz - b.pitch_hz);
+      else if (sort === "pitch_desc") out.sort((a, b) => b.pitch_hz - a.pitch_hz);
+      else if (sort === "duration_asc") out.sort((a, b) => a.duration_s - b.duration_s);
+      else if (sort === "duration_desc") out.sort((a, b) => b.duration_s - a.duration_s);
+      else if (sort === "character") out.sort((a, b) => (a.character || "zzz").localeCompare(b.character || "zzz"));
+      else if (sort === "random") {
+        for (let i = out.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [out[i], out[j]] = [out[j], out[i]];
+        }
+      } else {
+        out.sort((a, b) => (a.book || "zzz").localeCompare(b.book || "zzz") || (a.character || "zzz").localeCompare(b.character || "zzz"));
+      }
+
+      state.filtered = out;
+      renderPage(scrollTop);
+    }
+
+    function playVoice(item) {
+      const url = HF_BASE + item.file_name;
+      state.playingId = item.id;
+      els.playerBar.classList.add("visible");
+      els.playerTitle.textContent = item.character || item.speaker || item.id;
+      els.playerSub.textContent = `${item.gender} · ${item.age || "unlabelled"} · ${item.delivery} · ${item.book || item.source}`;
+      els.playerDownload.href = url + "?download=true";
+      els.audioEl.src = url;
+      els.audioEl.play().catch(() => {});
+      renderPage(false);
+    }
+
+    function renderPage(scrollTop = false) {
+      const total = state.filtered.length;
+      const items = state.filtered.slice(state.offset, state.offset + state.limit);
+
+      els.grid.innerHTML = "";
+      if (!items.length) {
+        els.grid.innerHTML = `<div class="empty">No matching voices found. Try relaxing your filters.</div>`;
+      } else {
+        for (const it of items) {
+          const card = document.createElement("div");
+          card.className = "card" + (state.playingId === it.id ? " playing" : "");
+          const title = it.character || (it.speaker ? `Speaker ${it.speaker}` : `(unnamed · ${it.id})`);
+          const origin = [it.book || it.source, it.reader ? `Reader: ${it.reader}` : null].filter(Boolean).join(" · ");
+          const wavUrl = HF_BASE + it.file_name;
+
+          card.innerHTML = `
+            <div>
+              <div class="char-name">${escapeHtml(title)}</div>
+              <div class="sub-meta">${escapeHtml(origin)}</div>
+            </div>
+            <div class="pills">
+              <span class="pill">${escapeHtml(it.gender)}</span>
+              <span class="pill">${escapeHtml(it.age || "unlabelled")}</span>
+              <span class="pill">${escapeHtml(it.delivery)}</span>
+              <span class="pill">${it.pitch_hz} Hz</span>
+              <span class="pill">${it.duration_s}s</span>
+              <span class="pill">${escapeHtml(it.license)}</span>
+            </div>
+            <div class="desc">${escapeHtml(it.description)}</div>
+            <div class="transcript">${escapeHtml(it.transcript)}</div>
+            <div class="card-tags"></div>
+            <div class="card-footer">
+              <span class="wav-tech">${escapeHtml(it.file_name)}</span>
+              <div class="card-actions">
+                <button class="primary play-btn">▶ Play</button>
+                <a class="btn" href="${escapeHtml(wavUrl)}?download=true" target="_blank" rel="noopener">⬇ WAV</a>
+              </div>
+            </div>
+          `;
+
+          const tagsBox = card.querySelector(".card-tags");
+          for (const s of it.style || []) {
+            const span = document.createElement("span");
+            span.className = "tag";
+            span.textContent = s;
+            span.onclick = () => {
+              const lower = s.toLowerCase();
+              if (state.selectedStyles.has(lower)) state.selectedStyles.delete(lower);
+              else state.selectedStyles.add(lower);
+              state.offset = 0;
+              renderStyleChips();
+              applyFilters();
+            };
+            tagsBox.appendChild(span);
+          }
+
+          card.querySelector(".play-btn").onclick = () => playVoice(it);
+          els.grid.appendChild(card);
+        }
+      }
+
+      const start = total === 0 ? 0 : state.offset + 1;
+      const end = Math.min(state.offset + items.length, total);
+      els.resultCount.textContent = `${total} matches (showing ${start}–${end})`;
+      const page = Math.floor(state.offset / state.limit) + 1;
+      const totalPages = Math.max(1, Math.ceil(total / state.limit));
+      els.pageLabel.textContent = `Page ${page} / ${totalPages}`;
+      els.prevBtn.disabled = state.offset === 0;
+      els.nextBtn.disabled = state.offset + state.limit >= total;
+      if (scrollTop) window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function exportCsv() {
+      const cols = ["id", "file_name", "character", "gender", "age", "delivery", "pitch_hz", "style", "duration_s", "book", "reader", "source", "license", "speaker", "description", "transcript"];
+      const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const lines = [cols.join(",")];
+      for (const r of state.filtered) {
+        lines.push(cols.map((c) => esc(Array.isArray(r[c]) ? r[c].join(", ") : r[c])).join(","));
+      }
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "librivox_filtered_catalogue.csv";
+      a.click();
+    }
+
+    async function init() {
+      const res = await fetch("./metadata.jsonl");
+      const text = await res.text();
+      const rows = [];
+      for (const line of text.split("\n")) {
+        if (!line.trim()) continue;
+        const r = JSON.parse(line);
+        const styles = (r.style || []).map((s) => s.toLowerCase());
+        r._stylesSet = new Set(styles);
+        r._search = [r.id, r.character, r.description, r.transcript, r.book, r.reader, r.speaker, styles.join(" ")].filter(Boolean).join(" ").toLowerCase();
+        rows.push(r);
+      }
+      state.allRows = rows;
+      els.datasetStatus.textContent = `${rows.length} voices ready`;
+
+      populateSelect(els.gender, countBy(rows, (r) => r.gender), "All genders");
+      populateSelect(els.age, countBy(rows, (r) => r.age || "unknown"), "All ages");
+      populateSelect(els.delivery, countBy(rows, (r) => r.delivery), "All deliveries");
+      populateSelect(els.source, countBy(rows, (r) => r.source), "All sources");
+      populateSelect(els.license, countBy(rows, (r) => r.license), "All licenses");
+
+      const styleCounts = new Map();
+      for (const r of rows) {
+        for (const s of r._stylesSet) styleCounts.set(s, (styleCounts.get(s) || 0) + 1);
+      }
+      state.allStyles = Array.from(styleCounts.entries())
+        .map(([value, count]) => ({ value, count }))
+        .sort((a, b) => b.count - a.count);
+      renderStyleChips();
+      applyFilters();
+    }
+
+    let debounceTimer = null;
+    function scheduleFilter() {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => { state.offset = 0; applyFilters(); }, 180);
+    }
+    [els.gender, els.age, els.delivery, els.source, els.license, els.sort].forEach((el) => {
+      el.addEventListener("change", () => { state.offset = 0; applyFilters(); });
+    });
+    [els.q, els.book, els.minPitch, els.maxPitch, els.minDur, els.maxDur].forEach((el) => {
+      el.addEventListener("input", scheduleFilter);
+    });
+    document.getElementById("searchBtn").onclick = () => { state.offset = 0; applyFilters(); };
+    els.styleFilter.addEventListener("input", renderStyleChips);
+    els.styleModeToggle.onclick = () => {
+      state.styleMode = state.styleMode === "all" ? "any" : "all";
+      els.styleModeToggle.textContent = `Mode: ${state.styleMode.toUpperCase()}`;
+      if (state.selectedStyles.size > 0) { state.offset = 0; applyFilters(); }
+    };
+    document.getElementById("resetBtn").onclick = () => {
+      els.q.value = ""; els.gender.value = ""; els.age.value = ""; els.delivery.value = "";
+      els.source.value = ""; els.license.value = ""; els.book.value = "";
+      els.minPitch.value = ""; els.maxPitch.value = ""; els.minDur.value = ""; els.maxDur.value = "";
+      els.styleFilter.value = ""; state.selectedStyles.clear(); state.offset = 0;
+      renderStyleChips(); applyFilters();
+    };
+    els.prevBtn.onclick = () => { state.offset = Math.max(0, state.offset - state.limit); renderPage(true); };
+    els.nextBtn.onclick = () => { if (state.offset + state.limit < state.filtered.length) { state.offset += state.limit; renderPage(true); } };
+    document.getElementById("exportCsvBtn").onclick = exportCsv;
+
+    init();
+  </script>
+</body>
+</html>
